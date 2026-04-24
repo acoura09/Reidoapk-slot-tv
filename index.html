@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>REI DO APK - LIVE Arena</title>
+    <style>
+        :root {
+            --gold: linear-gradient(to bottom, #cfc09f 22%, #634f2c 24%, #cfc09f 26%, #cfc09f 27%, #ffecb3 40%, #3a2c0f 78%);
+            --neon-gold: #ffd700;
+        }
+
+        body {
+            background-color: #050505;
+            color: white;
+            font-family: 'Arial Black', sans-serif;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        /* TELA DE LOGIN/ACESSO */
+        #access-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #000;
+            z-index: 2000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+
+        /* PLAYER DE VÍDEO */
+        #video-player-container {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #000;
+            display: none;
+            z-index: 1500;
+        }
+
+        #video-player-container iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        /* AVISO SOBRE O PLAYER */
+        .player-warning {
+            position: absolute;
+            top: 0; left: 0; width: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            color: #ffd700;
+            text-align: center;
+            padding: 12px;
+            font-size: 16px;
+            z-index: 1650;
+            border-bottom: 2px solid gold;
+            text-transform: uppercase;
+            animation: blink 2s infinite;
+        }
+
+        /* SELETOR DE CANAIS EXPANSÍVEL */
+        .channel-selector {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+            z-index: 1600;
+            background: rgba(0,0,0,0.8);
+            padding: 15px;
+            border-radius: 15px;
+            border: 1px solid gold;
+            max-width: 90%;
+            overflow-x: auto; /* Permite rolar se tiver muitos canais */
+            scrollbar-width: thin;
+            scrollbar-color: gold transparent;
+        }
+
+        .btn-channel {
+            background: #222;
+            color: white;
+            border: 1px solid #444;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 11px;
+            white-space: nowrap;
+            transition: 0.3s;
+            text-transform: uppercase;
+        }
+
+        .btn-channel:hover, .btn-channel.active {
+            background: var(--gold);
+            color: black;
+            border-color: #fff;
+            box-shadow: 0 0 10px gold;
+        }
+
+        .back-to-menu {
+            position: absolute;
+            top: 60px;
+            right: 20px;
+            background: #ff0000;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            z-index: 1600;
+            font-weight: bold;
+        }
+
+        @keyframes blink {
+            0% { opacity: 1; } 50% { opacity: 0.7; } 100% { opacity: 1; }
+        }
+
+        /* ESTILO DOS CARDS DE LOGIN */
+        .login-box {
+            background: #111;
+            padding: 40px;
+            border: 2px solid gold;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 0 30px gold;
+        }
+
+        .btn-access {
+            background: var(--gold);
+            border: none;
+            padding: 15px 30px;
+            margin: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 10px;
+            width: 250px;
+            font-size: 16px;
+            text-transform: uppercase;
+            color: #2a1f0a;
+            transition: 0.3s;
+        }
+
+        .btn-access:hover { transform: scale(1.05); }
+
+        .rei-title {
+            font-size: 42px;
+            font-weight: 900;
+            background: var(--gold);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+            filter: drop-shadow(0 0 15px rgba(212, 175, 55, 0.5));
+            text-transform: uppercase;
+        }
+
+        .main-container {
+            display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; width: 95%; max-width: 1000px;
+        }
+
+        .setup-panel {
+            background: #111; padding: 20px; border-radius: 20px; border: 2px solid #333; width: 280px; position: relative;
+        }
+
+        .mode-badge {
+            font-size: 11px; color: white; padding: 4px 8px; border-radius: 5px; position: absolute; top: 10px; right: 10px; letter-spacing: 1px; font-weight: bold;
+        }
+
+        .input-group { margin-bottom: 10px; display: flex; align-items: center; gap: 5px; }
+        .score-tag { background: gold; color: black; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; min-width: 60px; text-align: center; }
+        input { flex: 1; padding: 8px; background: #000; border: 1px solid #444; color: #fff; border-radius: 5px; }
+
+        body.viewer-mode input { pointer-events: none; border-color: #222; color: #666; background: #0a0a0a; }
+        body.viewer-mode #spin-btn, body.viewer-mode #reset-btn { display: none !important; }
+
+        .machine-container {
+            background: #1a1a1a; padding: 25px; border-radius: 30px; border: 6px solid #333; box-shadow: 0 0 60px rgba(0,0,0,0.9), inset 0 0 20px #000; flex: 1; min-width: 320px; max-width: 600px;
+        }
+
+        .status-display { background: #000; border: 2px solid gold; padding: 10px; border-radius: 10px; text-align: center; margin-bottom: 20px; }
+        .status-name { color: white; font-size: 18px; }
+        .status-attempts { color: gold; font-size: 22px; display: block; }
+
+        .slot-window { display: flex; gap: 5px; background-color: #000; padding: 20px; border-radius: 15px; border: 4px solid #444; height: 80px; justify-content: center; }
+        .reel { width: 100px; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: bold; background: #0a0a0a; border-radius: 5px; border: 1px solid #222; }
+
+        #spin-btn { background: var(--gold); padding: 15px 0; width: 100%; margin-top: 20px; font-size: 24px; border-radius: 50px; cursor: pointer; border: none; font-weight: 900; color: #2a1f0a; box-shadow: 0 6px 0 #4a3a1a; text-transform: uppercase; }
+        #spin-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #4a3a1a; }
+        #msg { margin-top: 20px; text-align: center; color: #ffd700; font-size: 18px; min-height: 24px; text-shadow: 0 0 10px gold; }
+    </style>
+</head>
+<body id="main-body">
+
+    <div id="video-player-container">
+        <div class="player-warning">
+            O ADM ainda não começou a Live! Fique na transmissão com o <b>REI DO APK</b>.
+        </div>
+        
+        <button class="back-to-menu" onclick="voltarAoMenu()">SAIR</button>
+
+        <div class="channel-selector">
+            <button class="btn-channel active" onclick="trocarPlayer('https://canaisembed.70noticias.com.br/player.php?id=premiere1', this)">Premiere 1</button>
+            <button class="btn-channel" onclick="trocarPlayer('https://3embeddecanais.xyz/espn/', this)">SporTV</button>
+            <button class="btn-channel" onclick="trocarPlayer('https://canaisembed.70noticias.com.br/player.php?id=sportv2', this)">SporTV 2</button>
+            <button class="btn-channel" onclick="trocarPlayer('https://3embeddecanais.xyz/disneyplus02/', this)">Disney+</button>
+            <button class="btn-channel" onclick="trocarPlayer('https://3embeddecanais.xyz/getv/', this)">GE TV</button>
+            <button class="btn-channel" onclick="trocarPlayer('https://3embeddecanais.xyz/sbtsp/', this)">sbt</button>
+        </div>
+
+        <iframe id="youtube-player" src="https://canaisembed.70noticias.com.br/player.php?id=premiere1" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+    </div>
+
+    <div id="access-screen">
+        <h1 class="rei-title">REI DO APK</h1>
+        <div class="login-box">
+            <h2 style="color: gold; margin-bottom: 20px;">CONTROLE DE ACESSO</h2>
+            <button class="btn-access" onclick="requestAdmin()">Acesso Administrador</button>
+            <button class="btn-access" style="background:#333; color:white; border: 1px solid #555;" onclick="startViewer()">Apenas Assistir</button>
+        </div>
+    </div>
+
+    <h1 class="rei-title">REI DO APK</h1>
+
+    <div class="main-container">
+        <div class="setup-panel">
+            <div class="mode-badge" id="badge">AGUARDANDO</div>
+            <h3 style="color:gold">PLACAR (3 pts vence)</h3>
+            <div class="input-group"><span class="score-tag" id="s1">0 pts</span><input type="text" id="p1" placeholder="Participante 1"></div>
+            <div class="input-group"><span class="score-tag" id="s2">0 pts</span><input type="text" id="p2" placeholder="Participante 2"></div>
+            <div class="input-group"><span class="score-tag" id="s3">0 pts</span><input type="text" id="p3" placeholder="Participante 3"></div>
+            <div class="input-group"><span class="score-tag" id="s4">0 pts</span><input type="text" id="p4" placeholder="Participante 4"></div>
+            <div class="input-group"><span class="score-tag" id="s5">0 pts</span><input type="text" id="p5" placeholder="Participante 5"></div>
+            <button id="reset-btn" onclick="encerrarLive()" style="width:100%; background:#400; color:white; border:none; padding:10px; border-radius:5px; cursor:pointer; margin-top:10px; font-weight: bold;">ENCERRAR LIVE</button>
+        </div>
+
+        <div class="machine-container">
+            <div class="status-display">
+                <span class="status-name" id="current-player">Aguardando Início...</span>
+                <span class="status-attempts" id="current-attempt">Tentativa: 0/3</span>
+            </div>
+            <div class="slot-window">
+                <div id="reel0" class="reel">-</div>
+                <div id="reel1" class="reel">-</div>
+                <div id="reel2" class="reel">-</div>
+                <div id="reel3" class="reel">-</div>
+                <div id="reel4" class="reel">-</div>
+            </div>
+            <button id="spin-btn" onclick="startSpin()">GIRAR ROLETA</button>
+            <div id="msg">BOA SORTE AOS JOGADORES!</div>
+        </div>
+    </div>
+
+<script>
+    function trocarPlayer(url, btn) {
+        document.getElementById('youtube-player').src = url;
+        const botoes = document.querySelectorAll('.btn-channel');
+        botoes.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+    }
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const channels = [
+        { name: 'NETFLIX', color: '#E50914' },
+        { name: 'PRIME', color: '#00A8E1' },
+        { name: 'HBO MAX', color: '#9911FF' },
+        { name: 'DISNEY+', color: '#006E99' },
+        { name: 'STAR+', color: '#FFD700' },
+        { name: 'GLOBO', color: '#FF3333' }
+    ];
+
+    let isAdmin = false;
+    let participants = [];
+    let currentPlayerIndex = 0;
+    let attempts = 0;
+    let spinning = false;
+    let gameOver = false;
+
+    function requestAdmin() {
+        const pass = prompt("Digite a senha de Administrador:");
+        if(pass === "3433") {
+            isAdmin = true;
+            localStorage.setItem('live_ativa', 'true');
+            document.getElementById('main-body').classList.remove('viewer-mode');
+            document.getElementById('badge').innerText = "ADMIN EM LIVE";
+            document.getElementById('badge').style.background = "#008000"; 
+            document.getElementById('access-screen').style.display = "none";
+        } else { alert("Senha incorreta!"); }
+    }
+
+    function startViewer() {
+        if(localStorage.getItem('live_ativa') !== 'true') {
+            document.getElementById('access-screen').style.display = "none";
+            document.getElementById('video-player-container').style.display = "block";
+        } else {
+            isAdmin = false;
+            document.getElementById('main-body').classList.add('viewer-mode');
+            document.getElementById('badge').innerText = "ESPECTADOR LIVE";
+            document.getElementById('badge').style.background = "#ff0000"; 
+            document.getElementById('access-screen').style.display = "none";
+        }
+    }
+
+    function voltarAoMenu() {
+        document.getElementById('video-player-container').style.display = "none";
+        document.getElementById('access-screen').style.display = "flex";
+    }
+
+    function encerrarLive() {
+        if(confirm("Encerrar a live?")) {
+            localStorage.setItem('live_ativa', 'false');
+            location.reload();
+        }
+    }
+
+    function initParticipants() {
+        participants = [];
+        for(let i=1; i<=5; i++) {
+            const name = document.getElementById(`p${i}`).value.trim();
+            if(name) participants.push({ id: i, name: name, points: 0 });
+        }
+    }
+
+    async function startSpin() {
+        if (spinning || gameOver || !isAdmin) return;
+        if (participants.length === 0) {
+            initParticipants();
+            if (participants.length === 0) { alert("Insira os nomes!"); return; }
+        }
+        spinning = true; attempts++;
+        const p = participants[currentPlayerIndex];
+        document.getElementById('current-player').innerText = "Vez de: " + p.name;
+        document.getElementById('current-attempt').innerText = `Tentativa: ${attempts}/3`;
+        
+        for(let i=0; i<5; i++) {
+            const chan = channels[Math.floor(Math.random() * channels.length)];
+            const reel = document.getElementById(`reel${i}`);
+            reel.innerText = chan.name;
+            reel.style.color = chan.color;
+        }
+        
+        if (attempts >= 3) {
+            setTimeout(() => {
+                attempts = 0;
+                currentPlayerIndex = (currentPlayerIndex + 1) % participants.length;
+                spinning = false;
+                document.getElementById('msg').innerText = "PRÓXIMO TURNO!";
+            }, 1000);
+        } else {
+            spinning = false;
+        }
+    }
+</script>
+</body>
+</html>
